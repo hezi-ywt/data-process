@@ -6,10 +6,11 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 from PIL import Image
 
-from data_process.handoff import pack, verify
+from data_process.handoff import main, pack, verify
 from data_process.manifest import ORIGINAL, check, read_manifest, scan, write_csv
 
 
@@ -45,7 +46,17 @@ class HandoffTest(unittest.TestCase):
         result = pack(self.batch, self.dest)
         self.assertEqual((result["input_files"], result["unique_images"], result["source_rows"]), (2, 1, 3))
         self.assertEqual(verify(self.dest), result)
-        text = (self.dest / "mapping.csv").read_text(encoding="utf-8-sig")
+        table = pq.read_table(self.dest / "mapping.parquet")
+        self.assertEqual(table.schema.field("img_sha256").type, pa.binary(32))
+        self.assertEqual(table.schema.field("orig_md5").type, pa.binary(16))
+        self.assertEqual(table.schema.field("seq").type, pa.int32())
+        self.assertEqual(table.schema.field("page_count").type, pa.int16())
+        self.assertEqual(table.to_pylist()[0]["post_id"], "00801")
+        self.assertEqual(table.to_pylist()[0]["seq"], 0)
+        self.assertFalse(list(self.dest.rglob("*.csv")))
+        self.assertFalse((self.dest / "review.parquet").exists())
+        self.assertFalse((self.dest / "failures.parquet").exists())
+        text = str(table.to_pylist())
         self.assertIn("人工整理", text)
         self.assertNotIn(str(self.batch), text)
         sources = pq.read_table(self.dest / "store/sources/part-000000.parquet").to_pylist()
@@ -54,7 +65,7 @@ class HandoffTest(unittest.TestCase):
         self.assertIsNone(sources[1]["seq"])
         self.assertEqual(sources[2]["uri"], "images/second.png")
         self.assertEqual(len(sources[2]["orig_md5"]), 16)
-        (self.dest / "mapping.csv").write_text("changed", encoding="utf-8")
+        (self.dest / "mapping.parquet").write_text("changed", encoding="utf-8")
         with self.assertRaises(ValueError):
             verify(self.dest)
 
@@ -77,9 +88,12 @@ class HandoffTest(unittest.TestCase):
     def test_no_success_receipt_for_bad_media(self):
         (self.images / "broken.jpg").write_bytes(b"not an image")
         scan(self.batch)
-        with self.assertRaisesRegex(ValueError, "failures.csv"):
+        with self.assertRaisesRegex(ValueError, "failures.parquet"):
             pack(self.batch, self.dest)
-        self.assertIn("broken.jpg", (self.dest / "failures.csv").read_text(encoding="utf-8-sig"))
+        self.assertEqual(pq.read_table(self.dest / "failures.parquet")["path"].to_pylist(), ["images/broken.jpg"])
+        self.assertFalse(list(self.dest.rglob("*.csv")))
+        with self.assertRaisesRegex(ValueError, "缺少 receipt"):
+            verify(self.dest)
         self.assertFalse((self.dest / "receipt.json").exists())
         self.assertFalse((self.dest / "store/inventory.parquet").exists())
 
@@ -88,18 +102,58 @@ class HandoffTest(unittest.TestCase):
             self.images / "test.gif", save_all=True, append_images=[Image.new("RGB", (40, 30), "blue")])
         scan(self.batch)
         self.assertEqual(pack(self.batch, self.dest)["review_files"], 1)
-        self.assertIn("animation_first_frame", (self.dest / "review.csv").read_text(encoding="utf-8-sig"))
+        self.assertEqual(verify(self.dest)["review_files"], 1)
+        path = self.dest / "review.parquet"
+        self.assertIn("animation_first_frame", pq.read_table(path).to_pylist()[0]["issues"])
+        path.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "review.parquet"):
+            verify(self.dest)
 
     def test_changed_mapping_with_updated_checksum(self):
         scan(self.batch)
         pack(self.batch, self.dest)
-        mapping = self.dest / "mapping.csv"
-        mapping.write_bytes(mapping.read_bytes().replace(b"manual", b"other"))
+        mapping = self.dest / "mapping.parquet"
+        before = pq.read_table(mapping)
+        pq.write_table(before.set_column(1, "origin", pa.array(["other"], type=pa.large_string())), mapping)
         path = self.dest / "receipt.json"
         receipt = json.loads(path.read_text(encoding="utf8"))
-        receipt["checksums"]["mapping.csv"] = hashlib.sha256(mapping.read_bytes()).hexdigest()
+        receipt["checksums"]["mapping.parquet"] = hashlib.sha256(mapping.read_bytes()).hexdigest()
         path.write_text(json.dumps(receipt), encoding="utf8")
         with self.assertRaisesRegex(ValueError, "来源和成品编号"):
+            verify(self.dest)
+
+    def test_bad_path_even_when_uri_known(self):
+        rows = [dict(path="images/中文.png", origin="example", uri="https://example.org/art")]
+        write_csv(self.batch / "sources.csv", ORIGINAL, rows)
+        pack(self.batch, self.dest)
+        mapping = self.dest / "mapping.parquet"
+        before = pq.read_table(mapping)
+        path = self.dest / "receipt.json"
+        receipt = json.loads(path.read_text(encoding="utf8"))
+        for invalid in [None, "images/../private.png", "C:/example.png"]:
+            bad = before.set_column(0, "path", pa.array([invalid], type=pa.large_string()))
+            pq.write_table(bad, mapping)
+            receipt["checksums"][mapping.name] = hashlib.sha256(mapping.read_bytes()).hexdigest()
+            path.write_text(json.dumps(receipt), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "相对路径"):
+                verify(self.dest)
+
+    def test_links_export(self):
+        root = Path(__file__).resolve().parents[2]
+        src = root / "examples/links.csv"
+        out = self.batch / "links.parquet"
+        self.assertEqual(main(["check-links", str(src), "--out", str(out)]), 0)
+        self.assertEqual(read_manifest(src, links=True), read_manifest(out, links=True))
+        self.assertEqual(main(["check-links", str(out)]), 0)
+
+    def test_parquet_pack(self):
+        self.assertEqual(main(["scan", str(self.batch)]), 0)
+        self.assertTrue((self.batch / "sources.parquet").is_file())
+        result = pack(self.batch, self.dest)
+        self.assertEqual(verify(self.dest), result)
+        self.assertFalse(list(self.batch.parent.rglob("*.csv")))
+        (self.dest / "failures.parquet").touch()
+        with self.assertRaisesRegex(ValueError, "异常记录"):
             verify(self.dest)
 
     def test_examples(self):

@@ -1,19 +1,28 @@
 """Generate the portable offline guide. Build dependency: markdown-it-py."""
 import base64
 import re
+import tomllib
 from pathlib import Path
+from urllib.parse import quote
 from markdown_it import MarkdownIt
 
 root = Path(__file__).resolve().parents[1]
 src = (root / "HANDOFF.md").read_text(encoding="utf8")
+version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf8"))["project"]["version"]
 body = MarkdownIt().enable("table").render(src)
+body = body.replace(f'<a href="https://github.com/hezi-ywt/data-process/releases/download/v{version}/HANDOFF.html">下载离线填表页</a>',
+                    f'<a href="#step2">去填人工清单</a>')
 nav = []
-names = ["选交付方式", "人工整理", "同图多来源", "已有索引", "只补来源", "批量处理", "交接前检查"]
+names = ["选交付方式", "人工整理", "同图多来源", "已有索引", "只补来源", "批量处理", "验收与回执"]
 for i, heading in enumerate(re.findall(r"<h2>(.*?)</h2>", body), 1):
     anchor = f"step{i}"
+    slug = re.sub(r"[^\w-]", "", heading)
+    body = body.replace(f'href="#{quote(slug)}"', f'href="#{anchor}"')
     body = body.replace(f"<h2>{heading}</h2>", f'<h2 id="{anchor}"><span>{i:02}</span>{heading}</h2>', 1)
     nav.append(f'<a href="#{anchor}"><small>{i:02}</small>{names[i-1]}</a>')
 assert len(nav) == len(names)
+assert all(f'href="#step{i}"' in body for i in (2, 4, 5, 6))
+body = re.sub(r"　·　\d{4}-\d{2}-\d{2}</p>", "</p>", body, count=1)
 body = body.replace('<table>', '<div class="table"><table>').replace('</table>', '</table></div>')
 
 # Short diagrams reflow without shrinking text on phones.
@@ -37,8 +46,8 @@ for diagram in plots:
     assert matches == 1
 panel = '''
 <section class="kit" aria-label="人工整理工具">
-  <div><b>先生成一份原件清单</b>
-  <p>选中装原图的 images 文件夹。本页只列相对路径，不读图片内容、不联网。保存后补来源。</p></div>
+  <div><b>帮我填好图片路径</b>
+  <p>只在手工整理时使用。选中 images 文件夹，网页会列出相对路径。图片留在本机，生成清单时无需联网。</p></div>
   <div class="actions">
   <button type="button" id="select">选择 images 文件夹</button>
   <input hidden type="file" id="folder" multiple webkitdirectory>
@@ -50,7 +59,8 @@ panel = '''
   <a id="save" download="sources.csv" hidden>下载生成的 sources.csv</a>
 </section>
 '''
-body = body.replace('<h2 id="step1">', panel + '<h2 id="step1">', 1)
+end_steps = body.index('</ol>', body.index('<h2 id="step2">')) + len('</ol>')
+body = body[:end_steps] + panel + body[end_steps:]
 def inline_file(m):
     path = root / m[1]
     data = base64.b64encode(path.read_bytes()).decode("ascii")
@@ -78,6 +88,9 @@ h2{display:flex;align-items:baseline;gap:14px;font-size:25px;margin:44px 0 18px;
 h2 span{color:var(--brand);font-size:16px}
 h3{font-size:20px;margin:26px 0 12px}
 p{margin:13px 0}h1+p{font-size:18px}h1+p+p{font-size:14px;color:var(--sub)}
+blockquote{margin:16px 0;border-left:3px solid var(--brand);padding:14px 20px;background:var(--soft);font-size:15px;border-radius:0 7px 7px 0}
+blockquote p{margin:0}
+blockquote button{margin-top:10px;padding:6px 13px;font-size:13px}
 strong,h3{color:var(--brand)}
 a{color:var(--blue);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
 .kit{padding:21px 24px;border-radius:10px;background:var(--soft);margin:26px 0 0}
@@ -127,7 +140,7 @@ ol{padding-left:1.35em}li{margin:10px 0}
 .wrap{padding:0 18px}main{padding:24px 0 48px}body,h1+p{font-size:16px}
 h1{font-size:28px}h2{font-size:21px;gap:10px;margin:34px 0 14px;padding-top:25px}h3{font-size:18px}
 .kit{padding:17px}.actions{gap:12px 17px}button{width:100%}
-th,td{font-size:14px;padding:10px 7px}td:first-child{min-width:6.2em}
+th,td{font-size:14px;padding:10px 7px}td:first-child{min-width:6.2em}blockquote{font-size:14px;padding:12px 14px}
 .table:has(th:nth-child(5)) :is(th,td){padding:7px 3px;font-size:13px}
 .table:has(th:nth-child(5)) :is(th,td):first-child{width:31%;min-width:0}
 .table:has(th:nth-child(5)) table{table-layout:fixed}
@@ -146,7 +159,7 @@ figure>div{padding:14px 10px;font-size:14px}
 .choices strong{display:inline;margin-right:9px}
 .flow{flex-direction:column;gap:3px}.flow span{width:100%}.flow b{display:inline;margin-right:12px}.flow i{transform:rotate(90deg);line-height:1.2}
 }
-@media print{.wrap{display:block;max-width:none;padding:0}aside,.kit{display:none}main{padding:0}body,h1+p{font-size:11pt}figure,tr,pre{break-inside:avoid}h2,h3{break-after:avoid}*{print-color-adjust:exact}}
+@media print{.wrap{display:block;max-width:none;padding:0}aside,.kit,button{display:none}main{padding:0}body,h1+p{font-size:11pt}figure,tr,pre{break-inside:avoid}h2,h3{break-after:avoid}*{print-color-adjust:exact}}
 '''
 script = r'''
 const headings = Array.from(document.querySelectorAll('h2'));
@@ -157,6 +170,25 @@ function highlight() {
   nav.forEach((a,i)=>a.classList.toggle('current',i===Math.max(0,current)));
 }
 addEventListener('scroll',highlight,{passive:true});highlight();
+document.querySelectorAll('blockquote').forEach((box,i)=>{
+  const button=document.createElement('button'), message=box.querySelector('p');
+  const label=['复制交接示例','复制索引说明','复制回执模板'][i];
+  button.type='button';
+  button.textContent=label;
+  button.onclick=async()=>{
+    try {
+      await navigator.clipboard.writeText(message.innerText);
+      button.textContent='已复制';
+    } catch {
+      const range=document.createRange(), selection=getSelection();
+      range.selectNodeContents(message);
+      selection.removeAllRanges();selection.addRange(range);
+      button.textContent='已选中，请手动复制';
+    }
+    setTimeout(()=>{button.textContent=label},3000);
+  };
+  box.append(button);
+});
 const folder=document.querySelector('#folder'), save=document.querySelector('#save'), feedback=document.querySelector('#feedback');
 document.querySelector('#select').onclick=()=>{folder.value='';folder.click()};
 folder.onchange=()=>{
@@ -177,8 +209,8 @@ folder.onchange=()=>{
 page = f"""<!DOCTYPE html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>图片数据交付规范 · data-process v1.0.0</title><style>{css}</style></head>
+<title>图片交接指南 · data-process v{version}</title><style>{css}</style></head>
 <body><div class="wrap"><aside><header>图片数据交接</header><nav>{''.join(nav)}</nav></aside>
-<main><div class="kicker">DATA PROCESS　 /　外部协作</div>{body}</main></div>
+<main><div class="kicker">DATA PROCESS　 /　交接指南　v{version}</div>{body}</main></div>
 <script>{script}</script></body></html>"""
-(root / "HANDOFF.html").write_text(page, encoding="utf8")
+(root / "HANDOFF.html").write_text(page, encoding="utf8", newline="\n")
