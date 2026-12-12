@@ -2,9 +2,9 @@
 
 **图片交一份，来源尽量留全。** 如果你手里有下载记录、作品链接或旧索引，请和图片一起交。暂时找不到出处的图也能交，保留原文件名和相对路径，后续查到来源再补。
 
-**data-process 对外版 v1.0.0**　·　2026-12-13
+**2026-12-13**　·　[GitHub 仓库](https://github.com/hezi-ywt/data-process)　·　[下载 v1.0.0 完整包](https://github.com/hezi-ywt/data-process/archive/refs/tags/v1.0.0.zip)
 
-人工选图只需本页和模板。批量处理请使用随附的 `data-process-v1.0.0.zip`，运行 `data-process --version` 核对版本。
+人工选图只需本页和模板。批量处理请下载 **data-process v1.0.0**，解压安装后按第 6 节操作。
 
 ## 我手上这批图，怎么交？
 
