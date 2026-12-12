@@ -4,6 +4,8 @@
 
 [下载离线填表页](https://github.com/hezi-ywt/data-process/releases/download/v1.1.0/HANDOFF.html)　·　[下载 v1.1.0 工具包](https://github.com/hezi-ywt/data-process/releases/download/v1.1.0/data-process-v1.1.0.zip)　·　[GitHub 仓库](https://github.com/hezi-ywt/data-process)　·　2026-12-13
 
+接入已有图库或自行开发读写程序，请看 [Image Store 存储规范](IMAGE_STORE.md)。[下载含两份规范的仓库 ZIP](https://github.com/hezi-ywt/data-process/archive/refs/heads/main.zip)，解压后用浏览器打开 `HANDOFF.html` 即可离线查阅。
+
 ## 我该交哪几样？
 
 | 手里的材料 | 发给接收方的文件 |
@@ -182,6 +184,8 @@ delivery-r1/
 | 旧包里有 CSV 处理记录 | 保持原样。v1.1.0 的 `verify` 也支持 v1.0.0 工具包。 |
 
 ### 程序对接时需要的细节
+
+[存储规范](IMAGE_STORE.md) 列出了每张表的字段、类型和可空项，并提供了按字节读取图片、查回来源的示例。
 
 - `standard-webp-4k` 取首帧，按 EXIF 转正，必要时转 8 位和 sRGB，保留透明通道。短边上限 4096 像素，长边上限 16383 像素。用 Lanczos 等比缩小，不放大。WebP 质量 90、方法 6，透明图启用 `exact`，去除 EXIF、ICC、XMP。
 - `image-store-v1` 用未压缩的 POSIX ustar，每包最多 10,000 张、3,000,000,000 字节。同号 `index` 和 `images` 顺序一致，`member_idx` 从 0 起，`offset` 指向图像内容首字节。`sources` 按 `img_sha256` 关联，作品总页数在 `posts`。

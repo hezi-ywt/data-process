@@ -9,11 +9,34 @@ from markdown_it import MarkdownIt
 root = Path(__file__).resolve().parents[1]
 src = (root / "HANDOFF.md").read_text(encoding="utf8")
 version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf8"))["project"]["version"]
-body = MarkdownIt().enable("table").render(src)
+md = MarkdownIt().enable("table")
+body = md.render(src)
+body = re.sub(r'<p>接入已有图库.*?</p>',
+              '<p>接入已有图库？本页第 8 节附有完整的 <a href="#step8">Image Store 存储规范</a>。</p>',
+              body, count=1)
+body = body.replace('href="IMAGE_STORE.md"', 'href="#step8"')
+# Keep the two source documents independent on GitHub and portable as one page offline.
+spec = md.render((root / "IMAGE_STORE.md").read_text(encoding="utf8"))
+spec = spec.replace('href="HANDOFF.md"', 'href="#step1"')
+for slug, section in (("只补来源怎么交", 5), ("批量处理怎么跑", 6)):
+    spec = spec.replace(f'href="HANDOFF.md#{quote(slug)}"', f'href="#step{section}"')
+spec = spec.replace('href="src/data_process/shards.py"',
+                    'href="https://github.com/hezi-ywt/data-process/blob/main/src/data_process/shards.py"')
+spec = re.sub(r'<(/?)h([123])>', lambda m: f'<{m[1]}h{int(m[2]) + 1}>', spec)
+toc = []
+for pos, title in enumerate(re.findall(r"<h3>(.*?)</h3>", spec), 1):
+    spec = spec.replace(f"<h3>{title}</h3>", f'<h3 id="store-{pos}">{title}</h3>', 1)
+    toc.append(f'<a href="#store-{pos}">{title}</a>')
+spec = spec.replace('<h3 id="store-1">', '<div class="contents">' + "".join(toc)
+                    + '</div><h3 id="store-1">', 1)
+spec = re.sub(r'<pre><code class="language-text">([^<]*)</code></pre>\s*<p>(<strong>图 [1-4].*?)</p>',
+              r'<figure class="storage"><pre><code>\1</code></pre><figcaption>\2</figcaption></figure>',
+              spec, flags=re.S)
+body += '<article class="spec">' + spec + '</article>'
 body = body.replace(f'<a href="https://github.com/hezi-ywt/data-process/releases/download/v{version}/HANDOFF.html">下载离线填表页</a>',
                     f'<a href="#step2">去填人工清单</a>')
 nav = []
-names = ["选交付方式", "人工整理", "同图多来源", "已有索引", "只补来源", "批量处理", "验收与回执"]
+names = ["选交付方式", "人工整理", "同图多来源", "已有索引", "只补来源", "批量处理", "验收与回执", "存储规范"]
 for i, heading in enumerate(re.findall(r"<h2>(.*?)</h2>", body), 1):
     anchor = f"step{i}"
     slug = re.sub(r"[^\w-]", "", heading)
@@ -134,6 +157,22 @@ figure .pending{color:var(--rust);background:var(--sand)}
 .choices div:nth-child(2):before{height:36px}
 .flow{display:flex;align-items:center;gap:10px}
 .flow span{flex:1}.flow b{display:block}.flow i{font-style:normal;color:var(--sub)}
+.contents{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;background:var(--soft);border-radius:8px;padding:16px 20px;font-size:15px}
+.spec h3{margin-top:40px;border-top:1px solid var(--line);padding-top:24px}
+.spec h4{font-size:17px;line-height:1.6;margin:26px 0 10px}
+.spec h4 code{color:var(--sub);font-size:14px}
+.spec h4+div.table{margin-top:8px}
+.spec table{table-layout:fixed;width:100%}
+.spec td:first-child{min-width:0}
+.spec table:has(th:nth-child(3)) th:first-child{width:32%}
+.spec table:has(th:nth-child(3)) th:nth-child(2){width:23%}
+.spec table:not(:has(th:nth-child(3))) th:first-child{width:36%}
+.spec td code{padding:0;background:none}
+.spec pre{tab-size:4}
+.storage pre{border-left:3px solid var(--brand);background:var(--soft)}
+.storage pre code{background:transparent}
+.spec pre:has(.language-python){white-space:pre-wrap;word-break:normal}
+.spec h4{overflow-wrap:anywhere}
 ol{padding-left:1.35em}li{margin:10px 0}
 @media(max-width:1000px){.wrap{display:block;max-width:845px;padding:0 26px}aside{display:none}main{padding-top:28px}}
 @media(max-width:620px){
@@ -148,6 +187,22 @@ th,td{font-size:14px;padding:10px 7px}td:first-child{min-width:6.2em}blockquote{
 .table:has(th:nth-child(5)) th:nth-child(3){width:18%}
 .table:has(th:nth-child(5)) th:nth-child(4){width:12%}
 pre{font-size:13px;padding:13px 11px}
+.contents{grid-template-columns:1fr;font-size:14px}
+.spec th,.spec td{font-size:13px;padding:10px 5px}
+.spec h4{font-size:16px}.spec h4 code{display:block;margin-top:5px}
+.spec pre{font-size:12px;line-height:1.75}
+.spec table:has(th:nth-child(3)) th:first-child{width:35%}
+.spec table:has(th:nth-child(3)) th:nth-child(2){width:25%}
+.spec table:not(:has(th:nth-child(3))) thead,.spec h4+.table:has(th:nth-child(3)) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.spec table:not(:has(th:nth-child(3))) :is(tbody,tr,td),.spec h4+.table:has(th:nth-child(3)) :is(tbody,tr,td){display:block;border:0;padding:0}
+.spec table:not(:has(th:nth-child(3))) tr,.spec h4+.table:has(th:nth-child(3)) tr{border-top:1px solid var(--line);padding:11px 0 12px}
+.spec table:not(:has(th:nth-child(3))) td,.spec h4+.table:has(th:nth-child(3)) td{font-size:14px}
+.spec h4+.table:has(th:nth-child(3)) tr{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:4px;column-gap:12px}
+.spec h4+.table:has(th:nth-child(3)) td:last-child{grid-column:1/-1}
+.spec h4+.table:has(th:nth-child(3)) td:nth-child(2){color:var(--brand)}
+.spec table:not(:has(th:nth-child(3))) td:first-child{margin-bottom:5px;color:var(--brand)}
+.spec table:not(:has(th:nth-child(3))) td:first-child code{display:inline-block}
+.spec h4+div.table{margin-top:14px}
 figure>div{padding:14px 10px;font-size:14px}
 .relations>div{gap:24px;grid-template-columns:36% 1fr}
 .relations b,.relations span{padding:8px 3px;font-size:13px}

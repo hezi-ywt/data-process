@@ -1,6 +1,8 @@
 # data-process · 图片交接工具
 
-**[先看交接指南](HANDOFF.md)**　·　[下载离线指南和填表工具](https://github.com/hezi-ywt/data-process/releases/download/v1.1.0/HANDOFF.html)　·　[下载 v1.1.0 工具包](https://github.com/hezi-ywt/data-process/releases/download/v1.1.0/data-process-v1.1.0.zip)　·　[版本和校验值](https://github.com/hezi-ywt/data-process/releases/tag/v1.1.0)
+**[图片交接指南](HANDOFF.md)**　·　**[Image Store 存储规范](IMAGE_STORE.md)**　·　[下载含两份规范的仓库 ZIP](https://github.com/hezi-ywt/data-process/archive/refs/heads/main.zip)
+
+[单独下载人工填表页](https://github.com/hezi-ywt/data-process/releases/download/v1.1.0/HANDOFF.html)　·　[下载 v1.1.0 工具包](https://github.com/hezi-ywt/data-process/releases/download/v1.1.0/data-process-v1.1.0.zip)　·　[版本和校验值](https://github.com/hezi-ywt/data-process/releases/tag/v1.1.0)
 
 同一份文件只交一次。知道几个出处就保留几条，暂时查不到就保留原路径。工具在本机运行。**实际图片、索引和交接资料请通过双方约定的渠道发送，别传到这个公开仓库。**
 
@@ -12,6 +14,12 @@
 | 需要批量转码的原件 | 交复验通过的整个输出目录。图片用 TAR，索引、来源和处理记录用 Parquet。 |
 
 每批附一份 [交接说明](templates/delivery.txt)。收图方按 [指南最后一节](HANDOFF.md#收到了怎么验怎么回) 核对并回执。
+
+## 接入已有图库
+
+先看 [Image Store 存储规范](IMAGE_STORE.md)。文档用同一批示例图讲解怎么从 TAR 里读取一张图、查回全部出处，以及怎么关联向量、标签和描述。接收独立图库时请保留原分片和索引。
+
+离线交接请下载上面的仓库 ZIP，解压并打开 `HANDOFF.html`，第 8 节是完整存储规范。v1.1.0 发布附件保留原版工具和填表页。
 
 ## 想先试跑一次？
 
@@ -46,4 +54,4 @@ data-process verify ../demo-out
 
 [转码规格](src/data_process/processing/profiles.py) · [转码实现](src/data_process/processing/standard.py) · [清单校验](src/data_process/manifest.py) · [分片读写](src/data_process/shards.py) · [命令入口](src/data_process/handoff.py)
 
-运行 `python -m unittest discover -s tests/unit -q` 做本地测试。更新指南或模板后，安装 `markdown-it-py` 并运行 `python tools/render_guide.py` 同步离线网页。
+运行 `python -m unittest discover -s tests/unit -q` 做本地测试。更新交接指南、存储规范或模板后，安装 `markdown-it-py` 并运行 `python tools/render_guide.py` 同步离线网页。
