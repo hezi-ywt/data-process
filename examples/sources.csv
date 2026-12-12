@@ -1,0 +1,5 @@
+﻿path,origin,post_id,seq,page_count,uri,orig_md5,note
+images/山谷/01.png,pixiv,00801,0,3,https://example.org/artworks/00801,,原帖第 1 页
+images/山谷/01.png,danbooru,520,,,https://example.org/posts/520,,同一原件的转载
+images/山谷/03.png,pixiv,00801,2,3,https://example.org/artworks/00801,,只选了第 1 和第 3 页
+images/夜景.jpg,manual,,,,,,人工选图，原始网址未知

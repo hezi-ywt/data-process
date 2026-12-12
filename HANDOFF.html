@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>图片数据交付规范 · data-process v1.0.0</title><style>
+:root{color-scheme:light dark;--paper:#fffefa;--ink:#1c302d;--sub:#4c6360;--line:#d5dfd9;--brand:#096454;--soft:#e9f4ef;--bg:#f2f5f1;--blue:#205782;--tint:#eaf2f8;--rust:#945015;--sand:#fff1dc;--button:#096454}
+@media(prefers-color-scheme:dark){:root{--paper:#101918;--ink:#ebf5ef;--sub:#b7c8c4;--line:#334943;--brand:#79dbc3;--soft:#183c35;--bg:#1a2826;--blue:#a0ccff;--tint:#1d3448;--rust:#ffd295;--sand:#453220;--button:#166b5d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.8 "Microsoft YaHei UI","PingFang SC",sans-serif}
+.wrap{display:grid;grid-template-columns:182px minmax(0,778px);gap:66px;max-width:1110px;margin:auto;padding:0 36px}
+aside{position:sticky;top:48px;align-self:start}
+aside header{font-weight:700;color:var(--brand);letter-spacing:.04em;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:14px}
+nav a{display:flex;align-items:center;gap:16px;font-size:14px;line-height:2.8;text-decoration:none;color:var(--sub)}
+nav small,h2 span,.version{font:13px Consolas,monospace}
+nav a.current,nav a:hover{font-weight:700;color:var(--brand)}
+main{padding:48px 0 80px;min-width:0;overflow-wrap:anywhere}
+.kicker{color:var(--brand);font-size:13px;letter-spacing:.1em;display:flex;align-items:center;gap:12px;font-weight:700}
+.kicker:before{content:"";border-top:3px solid;width:28px}
+h1,h2,h3{line-height:1.46;letter-spacing:-.02em}
+h1{font-size:36px;margin:15px 0}
+h2{display:flex;align-items:baseline;gap:14px;font-size:25px;margin:44px 0 18px;padding-top:30px;border-top:1px solid var(--line)}
+h2 span{color:var(--brand);font-size:16px}
+h3{font-size:20px;margin:26px 0 12px}
+p{margin:13px 0}h1+p{font-size:18px}h1+p+p{font-size:14px;color:var(--sub)}
+strong,h3{color:var(--brand)}
+a{color:var(--blue);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+.kit{padding:21px 24px;border-radius:10px;background:var(--soft);margin:26px 0 0}
+.kit b{font-size:18px}.kit p{font-size:14px;color:var(--sub);margin:4px 0 14px}
+.actions{display:flex;gap:14px 22px;align-items:center;flex-wrap:wrap}
+.actions a{font-size:14px}
+button{border:0;border-radius:6px;background:var(--button);color:#fff;font-family:inherit;font-size:14px;font-weight:600;padding:11px 16px;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+#feedback:not(:empty){margin:15px 0 6px;color:var(--sub);font-size:14px}#save{font-weight:700}
+.table{margin:20px 0;max-width:100%;overflow:auto}
+table{width:100%;font-size:15px;border-collapse:collapse;line-height:1.65}
+th,td{padding:12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--bg);color:var(--sub);font-size:14px}
+td:first-child{min-width:10em;font-weight:600}
+#step1+.table td:first-child{width:35%}
+td:first-child code{background:none;color:var(--blue);padding:0}
+td:empty:after{content:"—";color:var(--sub)}
+code,pre{font: .92em/1.65 Consolas,"Microsoft YaHei",monospace}
+code{background:var(--bg);padding:2px 5px;border-radius:4px}
+pre{padding:16px 20px;background:var(--bg);border-radius:8px;white-space:pre-wrap}
+pre code{font-size:1em;padding:0}
+figure{margin:26px 0 22px}
+figure>div{border:1px solid var(--line);border-radius:10px;padding:24px;font-size:15px}
+figcaption{font-size:14px;color:var(--sub);margin:12px 0}
+.relations{display:grid;gap:12px}
+.relations>div{display:grid;grid-template-columns:37% 1fr;align-items:center;gap:42px}
+.relations b,.relations span,.branch b,.choices div,.flow span{display:block;text-align:center;padding:9px 7px;border-radius:6px}
+.relations b,.branch b,.flow span{background:var(--soft);color:var(--brand)}
+.relations b,.relations span{position:relative}
+.relations b:after,.relations span:before{content:"";position:absolute;top:50%;border-top:1px solid var(--sub);width:21px}
+.relations b:after{left:100%}.relations span:before{right:100%}
+.relations span,.choices div{background:var(--tint);color:var(--blue)}
+.relations>div>div{display:grid;gap:6px;position:relative}
+.relations>div:first-child>div:before{content:"";position:absolute;top:calc(25% - 1.5px);bottom:calc(25% - 1.5px);left:-21px;border-left:1px solid var(--sub)}
+figure .pending{color:var(--rust);background:var(--sand)}
+.branch b{max-width:320px;margin:auto}
+.choices{display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin-top:36px;position:relative}
+.choices:before{content:"";position:absolute;left:calc(16.6667% - 5px);right:calc(16.6667% - 5px);top:-18px;border-top:1px solid var(--sub)}
+.choices div{position:relative}.choices strong{display:block;color:inherit}
+.choices div:before{content:"";position:absolute;bottom:100%;left:50%;height:18px;border-left:1px solid var(--sub)}
+.choices div:nth-child(2):before{height:36px}
+.flow{display:flex;align-items:center;gap:10px}
+.flow span{flex:1}.flow b{display:block}.flow i{font-style:normal;color:var(--sub)}
+ol{padding-left:1.35em}li{margin:10px 0}
+@media(max-width:1000px){.wrap{display:block;max-width:845px;padding:0 26px}aside{display:none}main{padding-top:28px}}
+@media(max-width:620px){
+.wrap{padding:0 18px}main{padding:24px 0 48px}body,h1+p{font-size:16px}
+h1{font-size:28px}h2{font-size:21px;gap:10px;margin:34px 0 14px;padding-top:25px}h3{font-size:18px}
+.kit{padding:17px}.actions{gap:12px 17px}button{width:100%}
+th,td{font-size:14px;padding:10px 7px}td:first-child{min-width:6.2em}
+.table:has(th:nth-child(5)) :is(th,td){padding:7px 3px;font-size:13px}
+.table:has(th:nth-child(5)) :is(th,td):first-child{width:31%;min-width:0}
+.table:has(th:nth-child(5)) table{table-layout:fixed}
+.table:has(th:nth-child(5)) th:nth-child(2){width:23%}
+.table:has(th:nth-child(5)) th:nth-child(3){width:18%}
+.table:has(th:nth-child(5)) th:nth-child(4){width:12%}
+pre{font-size:13px;padding:13px 11px}
+figure>div{padding:14px 10px;font-size:14px}
+.relations>div{gap:24px;grid-template-columns:36% 1fr}
+.relations b,.relations span{padding:8px 3px;font-size:13px}
+.relations span:before,.relations b:after{width:12px}
+.relations>div:first-child>div:before{left:-12px}
+.choices{grid-template-columns:1fr;gap:9px;margin:14px 0 0 23px}
+.choices:before{top:-14px;left:-13px;bottom:23px;border-left:1px solid var(--sub);border-top:0}
+.choices div:before,.choices div:nth-child(2):before{top:50%;bottom:auto;left:-13px;border-top:1px solid var(--sub);height:0;width:13px}
+.choices strong{display:inline;margin-right:9px}
+.flow{flex-direction:column;gap:3px}.flow span{width:100%}.flow b{display:inline;margin-right:12px}.flow i{transform:rotate(90deg);line-height:1.2}
+}
+@media print{.wrap{display:block;max-width:none;padding:0}aside,.kit{display:none}main{padding:0}body,h1+p{font-size:11pt}figure,tr,pre{break-inside:avoid}h2,h3{break-after:avoid}*{print-color-adjust:exact}}
+</style></head>
+<body><div class="wrap"><aside><header>图片数据交接</header><nav><a href="#step1"><small>01</small>选交付方式</a><a href="#step2"><small>02</small>人工整理</a><a href="#step3"><small>03</small>同图多来源</a><a href="#step4"><small>04</small>已有索引</a><a href="#step5"><small>05</small>只补来源</a><a href="#step6"><small>06</small>批量处理</a><a href="#step7"><small>07</small>交接前检查</a></nav></aside>
+<main><div class="kicker">DATA PROCESS　 /　外部协作</div><h1>图片数据交付规范</h1>
+<p><strong>图片交一份，来源尽量留全。</strong> 如果你手里有下载记录、作品链接或旧索引，请和图片一起交。暂时找不到出处的图也能交，保留原文件名和相对路径，后续查到来源再补。</p>
+<p><strong>data-process 对外版 v1.0.0</strong>　·　2026-12-13</p>
+<p>人工选图只需本页和模板。批量处理请使用随附的 <code>data-process-v1.0.0.zip</code>，运行 <code>data-process --version</code> 核对版本。</p>
+
+<section class="kit" aria-label="人工整理工具">
+  <div><b>先生成一份原件清单</b>
+  <p>选中装原图的 images 文件夹。本页只列相对路径，不读图片内容、不联网。保存后补来源。</p></div>
+  <div class="actions">
+  <button type="button" id="select">选择 images 文件夹</button>
+  <input hidden type="file" id="folder" multiple webkitdirectory>
+  <a download="sources.csv" href="data:text/csv;charset=utf-8;base64,77u/cGF0aCxvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQo=">空白清单</a>
+  <a download="links.csv" href="data:text/csv;charset=utf-8;base64,77u/aW1nX3NoYTI1NixvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQo=">补来源表</a>
+  <a download="delivery.txt" href="data:text/plain;charset=utf-8;base64,5om55qyh5ZCN5Y+K54mI5pys77yI5aaCIHZhbGxleS0yMDI2MTIxMy1yMe+8iQrkuqTku5jkurrmiJblsI/nu4QgLyDml6XmnJ8K5Lqk5LuY57G75Z6L77yI5Y6f5Lu2IC8g5bey5pyJ57Si5byVIC8g5LuF6KGl5p2l5rqQIC8g5qCH5YeG5YiG54mH77yJCuaJueasoeeUqOmAlOS4juWFgeiuuOS9v+eUqOiMg+WbtO+8iOWQq+mZkOWItuOAgeaSpOWbnuiBlOezu+a4oOmBk++8iQrljp/ku7bmlbAgLyDllK/kuIDlm77mlbDvvIjmnKrmoLjlr7nlj6/nlZnnqbrvvIkvIOadpea6kOihjOaVsArku4XmnInmnKzlnLDot6/lvoTnmoTmnaHmlbAgLyDlvoXlpI3moLjmlbAgLyDlpLHotKXmiJbnvLrlpLHmlbDlj4rljp/lm6AK5Y6f57Si5byV5paH5Lu25ZCN44CB5a2X5q615a+55bqU44CB6aG15Y+35LuO5Yeg5byA5aeLCuWOn+S7tuaYr+WQpue7j+ijgeWIh+OAgee8qeaUvuOAgei9rOeggeaIluWOu+awtOWNsO+8iOWmguacieivt+ivtOaYju+8iQrpmYTluKbnmoTmoIfnrb7jgIHmj4/ov7DjgIHlkJHph4/nrYnmlofku7blj4rlhbblhbPogZTplK7miJbmqKHlnovniYjmnKwK6KGl5Lqk5oiW5pu05q2j5a+55bqU55qE5Y6f5om55qyh44CB5pen6K6w5b2V5Y+K5pys5qyh5beu5byCCuS6pOS7mOaWh+S7tuWQjeOAgeWtl+iKguaVsOWSjCBTSEEtMjU277yI5YiG54mH5YyF5Y+v6ZmEIHJlY2VpcHQuanNvbiDlj4ogaW52ZW50b3J5LnBhcnF1ZXTvvIkK">交接说明</a>
+  </div>
+  <div id="feedback" role="status" aria-live="polite"></div>
+  <a id="save" download="sources.csv" hidden>下载生成的 sources.csv</a>
+</section>
+<h2 id="step1"><span>01</span>我手上这批图，怎么交？</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>手里的材料</th>
+<th>交给接收方的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>手工选的图，没有索引</td>
+<td>原件放进 <code>images/</code>，再附一张 <a download="sources.csv" href="data:text/csv;charset=utf-8;base64,77u/cGF0aCxvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQo=">sources.csv</a>。不知道原站的行填 <code>manual</code>。</td>
+</tr>
+<tr>
+<td>已有下载清单或索引</td>
+<td>把图包、原索引和字段说明一起交。能直接对应到每张图的不用重抄。</td>
+</tr>
+<tr>
+<td>对方已有图，我只找到了新出处</td>
+<td>用 <a download="links.csv" href="data:text/csv;charset=utf-8;base64,77u/aW1nX3NoYTI1NixvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQo=">links.csv</a> 补来源，填对方确认的图片编号。无需再传图片。</td>
+</tr>
+<tr>
+<td>负责转码和打包</td>
+<td>用同版工具从原件生成标准分片。交整个输出目录，别漏掉来源、复核清单和校验单。</td>
+</tr>
+</tbody>
+</table></div>
+<p>每批再附一份 <a download="delivery.txt" href="data:text/plain;charset=utf-8;base64,5om55qyh5ZCN5Y+K54mI5pys77yI5aaCIHZhbGxleS0yMDI2MTIxMy1yMe+8iQrkuqTku5jkurrmiJblsI/nu4QgLyDml6XmnJ8K5Lqk5LuY57G75Z6L77yI5Y6f5Lu2IC8g5bey5pyJ57Si5byVIC8g5LuF6KGl5p2l5rqQIC8g5qCH5YeG5YiG54mH77yJCuaJueasoeeUqOmAlOS4juWFgeiuuOS9v+eUqOiMg+WbtO+8iOWQq+mZkOWItuOAgeaSpOWbnuiBlOezu+a4oOmBk++8iQrljp/ku7bmlbAgLyDllK/kuIDlm77mlbDvvIjmnKrmoLjlr7nlj6/nlZnnqbrvvIkvIOadpea6kOihjOaVsArku4XmnInmnKzlnLDot6/lvoTnmoTmnaHmlbAgLyDlvoXlpI3moLjmlbAgLyDlpLHotKXmiJbnvLrlpLHmlbDlj4rljp/lm6AK5Y6f57Si5byV5paH5Lu25ZCN44CB5a2X5q615a+55bqU44CB6aG15Y+35LuO5Yeg5byA5aeLCuWOn+S7tuaYr+WQpue7j+ijgeWIh+OAgee8qeaUvuOAgei9rOeggeaIluWOu+awtOWNsO+8iOWmguacieivt+ivtOaYju+8iQrpmYTluKbnmoTmoIfnrb7jgIHmj4/ov7DjgIHlkJHph4/nrYnmlofku7blj4rlhbblhbPogZTplK7miJbmqKHlnovniYjmnKwK6KGl5Lqk5oiW5pu05q2j5a+55bqU55qE5Y6f5om55qyh44CB5pen6K6w5b2V5Y+K5pys5qyh5beu5byCCuS6pOS7mOaWh+S7tuWQjeOAgeWtl+iKguaVsOWSjCBTSEEtMjU277yI5YiG54mH5YyF5Y+v6ZmEIHJlY2VpcHQuanNvbiDlj4ogaW52ZW50b3J5LnBhcnF1ZXTvvIkK">交接说明</a>，写清谁整理的、允许怎么用、选了哪些、缺了哪些，以及这是首次交付还是补交。<strong>通过双方约定的交付渠道发送数据。GitHub 仓库只放工具和规范。</strong></p>
+<h2 id="step2"><span>02</span>我是人工整理的，最少填什么？</h2>
+<p>新建一个批次文件夹，例如 <code>valley-r1</code>。把图片按原目录放进去，文件名尽量不动。把清单和交接说明放在 <code>images</code> 旁边。</p>
+<pre><code class="language-text">valley-r1/
+├─ images/
+│  ├─ 山谷/
+│  │  ├─ 01.png
+│  │  └─ 03.png
+│  └─ 夜景.jpg
+├─ sources.csv
+└─ delivery.txt
+</code></pre>
+<p>从 <a download="sources.csv" href="data:text/csv;charset=utf-8;base64,77u/cGF0aCxvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQo=">空白清单</a> 开始，或对照 <a download="example-sources.csv" href="data:text/csv;charset=utf-8;base64,77u/cGF0aCxvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQppbWFnZXMv5bGx6LC3LzAxLnBuZyxwaXhpdiwwMDgwMSwwLDMsaHR0cHM6Ly9leGFtcGxlLm9yZy9hcnR3b3Jrcy8wMDgwMSws5Y6f5biW56ysIDEg6aG1CmltYWdlcy/lsbHosLcvMDEucG5nLGRhbmJvb3J1LDUyMCwsLGh0dHBzOi8vZXhhbXBsZS5vcmcvcG9zdHMvNTIwLCzlkIzkuIDljp/ku7bnmoTovazovb0KaW1hZ2VzL+Wxseiwty8wMy5wbmcscGl4aXYsMDA4MDEsMiwzLGh0dHBzOi8vZXhhbXBsZS5vcmcvYXJ0d29ya3MvMDA4MDEsLOWPqumAieS6huesrCAxIOWSjOesrCAzIOmhtQppbWFnZXMv5aSc5pmvLmpwZyxtYW51YWwsLCwsLCzkurrlt6XpgInlm77vvIzljp/lp4vnvZHlnYDmnKrnn6UK">填好的示例</a>。每行先填图片路径 <code>path</code>。知道出处，就把 <code>origin</code> 改成站点名，补作品编号或公开链接。只知道是自己整理的，在 <code>origin</code> 写 <code>manual</code>，其余未知项留空。<strong>手工挑选来自 Pixiv 的图，来源仍填 <code>pixiv</code></strong>，可以在备注里写“人工精选”。</p>
+<p>用表格软件时按 UTF-8 导入，把编号和哈希列设为文本，防止 <code>00801</code> 变成 <code>801</code>。保留模板表头及列顺序，导出 UTF-8 CSV。不要补假的编号、作者或网址，也不用给每张图配一个文本文件。</p>
+<h2 id="step3"><span>03</span>同一张图有两个出处，怎么填？</h2>
+<p>把原来那行复制一次，保留同一个文件路径，换成另一条来源。下面用了虚构编号，网页和示例文件不包含真实作品。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>图片路径</th>
+<th>站点</th>
+<th>作品编号</th>
+<th>页号</th>
+<th>总页数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>images/山谷/01.png</code></td>
+<td>pixiv</td>
+<td>00801</td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>images/山谷/01.png</code></td>
+<td>danbooru</td>
+<td>520</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>images/山谷/03.png</code></td>
+<td>pixiv</td>
+<td>00801</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>images/夜景.jpg</code></td>
+<td>manual</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<figure><div class="relations">
+    <div><b>山谷 / 01.png</b><div><span>Pixiv　00801 · 第 1 页</span><span>Danbooru　520 · 单图</span></div></div>
+    <div><b>山谷 / 03.png</b><div><span>Pixiv　00801 · 第 3 页</span></div></div>
+    <div><b>夜景.jpg</b><div><span class="pending">人工整理 · 原站待补</span></div></div>
+    </div><figcaption><strong>图 1　3 个图片文件对应 4 条来源。</strong> 第 1 张图只交一份，两个站点都能找到它。原作品有 3 页，只选第 1 页和第 3 页，所以 <code>seq</code> 填 <code>0</code> 和 <code>2</code>，两行的 <code>page_count</code> 都是 <code>3</code>。</figcaption></figure>
+<p>如果两个站点下载的原件不同，分别保留各自的路径和原件。重编码、裁切、加字、水印或差分版本只写明关系，不凭肉眼把两份文件合成一份。来源有冲突时附上证据，交接时标“待核对”。</p>
+<h2 id="step4"><span>04</span>有旧索引，哪些信息值得保留？</h2>
+<p>优先保留旧索引里能把<strong>一张图对应到原作品某一页</strong>的列。已有 CSV、JSONL、Parquet 或 TAR 索引都可以随原包交。请在说明里写清哪列是图包名、成员名或相对路径，哪列是作品编号和页号，页号从几开始，以及哈希是对什么文件算的。已带标准分片的，保持目录、顺序和文件名不变。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>模板列</th>
+<th>怎么填</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path</code></td>
+<td>原件清单必填。相对批次根目录的完整路径，用 <code>/</code> 分隔。只写文件名可能重名。</td>
+</tr>
+<tr>
+<td><code>origin</code></td>
+<td>来源名，如 <code>pixiv</code>、<code>danbooru</code>、<code>gelbooru</code>、<code>artstation</code>、<code>manual</code>。已知原站时尽量写具体站点。</td>
+</tr>
+<tr>
+<td><code>post_id</code></td>
+<td>原站作品或帖子编号，按文本原样保存。已知来源尽量同时带编号和网页链接。</td>
+</tr>
+<tr>
+<td><code>seq</code></td>
+<td>多图按原站顺序从 0 起，保留跳号。单图留空。不要按本次挑选顺序重编号。</td>
+</tr>
+<tr>
+<td><code>page_count</code></td>
+<td>原作品总张数。新采集的多图作品同时填站点、作品编号、页号和总张数。单图可留空或填 1。</td>
+</tr>
+<tr>
+<td><code>uri</code></td>
+<td>公开作品页、原包成员路径或原始相对路径。去掉临时签名、登录参数和个人目录。</td>
+</tr>
+<tr>
+<td><code>orig_md5</code></td>
+<td>转码前原件的 MD5，32 位小写十六进制。新采集要算，手工提交或历史资料没有时留空。</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>选图原因、概念归属、裁切关系、缺页或不确定之处。正式分类表可另附，保留关联键。</td>
+</tr>
+</tbody>
+</table></div>
+<p>新采集尽量同时保留作者、分类标签、原站分级、热度、发布时间、父帖或系列关系。来源表和人工判断分开保存。旧索引里缺页号或总数时交原始记录，明确标缺，不要为通过工具校验猜一个值。</p>
+<p>有描述、标签、画风向量或其他特征时，随包附原表、关联键和模型版本。向量还要说明维度、数据类型、预处理和是否归一化。按行对齐的文件保留原分片编号及行序。角色、画风、作品分类可以多条指向同一张图，不必为了分类复制图片。</p>
+<h2 id="step5"><span>05</span>已经交过图，怎么只补来源？</h2>
+<p>向接收方拿到对应图片的 <code>img_sha256</code>，把它填到 <a download="links.csv" href="data:text/csv;charset=utf-8;base64,77u/aW1nX3NoYTI1NixvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQo=">补来源表</a> 的第一列，后面的列与原件清单相同。<a download="example-links.csv" href="data:text/csv;charset=utf-8;base64,77u/aW1nX3NoYTI1NixvcmlnaW4scG9zdF9pZCxzZXEscGFnZV9jb3VudCx1cmksb3JpZ19tZDUsbm90ZQphYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiLGdlbGJvb3J1LDAwNjIwLCwsaHR0cHM6Ly9leGFtcGxlLm9yZy9wb3N0cy8wMDYyMCws5LuF5Li65ryU56S677yM5a6e6ZmF5pu/5o2i5Li65o6l5pS25pa55bey56Gu6K6k55qE5ZOI5biMCg==">查看填写示例</a>。每个新出处一行，别把多个网址塞进一个格子。原件 MD5 只有在确定属于这条来源时才填。</p>
+<p><strong>只有旧文件名、原件 MD5 或原站编号时</strong>，把原批次名、旧路径、已有索引和新来源一起交接收方匹配。不要把原图哈希、缩略图哈希或图包哈希冒充库内图片编号。</p>
+<figure><div class="branch"><b>核对图片编号和来源证据</b>
+    <div class="choices"><div><strong>图已存在</strong>追加新来源</div>
+    <div><strong>来源也存在</strong>跳过重复记录</div>
+    <div class="pending"><strong>未命中或有冲突</strong>回查原件或索引</div></div></div><figcaption><strong>图 2　只补来源时，先确认图，再追加关系。</strong> 更正错误来源时请提供原记录、修改理由和证据，单独标为“更正”。本地工具只检查清单，不查询或改写接收方的数据库。</figcaption></figure>
+<h2 id="step6"><span>06</span>我负责批量处理，怎么跑？</h2>
+<p>解压对外版，在含 <code>pyproject.toml</code> 的工具目录打开终端。准备 Python 3.12，建议使用独立环境。以下命令使用相邻的 <code>valley-r1</code> 批次目录，路径可换成自己的。首次安装需要下载依赖。</p>
+<pre><code class="language-bash">python -m pip install .
+data-process --version
+data-process scan ../valley-r1
+</code></pre>
+<p>版本应显示 <code>1.0.0</code>。<code>scan</code> 为原件计算 MD5 并生成 <code>sources.csv</code>，已有同名清单时保留原文件。打开清单补上已知来源，再运行下面三条命令。已有符合模板的清单可以跳过 <code>scan</code>。</p>
+<pre><code class="language-bash">data-process check ../valley-r1
+data-process pack ../valley-r1 ../delivery-r1
+data-process verify ../delivery-r1
+</code></pre>
+<p>只补来源时，单独运行 <code>data-process check-links ../links.csv</code>。原格式索引请直接随包交，工具只读这两个 CSV 模板。<strong>已按标准转好的 WebP 或已有图包不要再跑 pack</strong>，重复有损转码会改变图像和编号。</p>
+<figure><div class="flow"><span><b>核原件</b>路径和 MD5</span><i>→</i>
+    <span><b>转 WebP</b>算 SHA-256</span><i>→</i><span><b>写分片</b>保留每条来源</span>
+    <i>→</i><span><b>校验交付包</b>出校验单</span></div><figcaption><strong>图 3　原件用 MD5 对账，成品用 SHA-256 识别。</strong> 文件名相同不能说明图片相同。工具只在本批次内合并成品字节完全相同的图，跨库核对和视觉相似判断由接收方负责。</figcaption></figure>
+<h3>转码时图片会变成什么样？</h3>
+<p>固定规格 <code>standard-webp-4k</code>。取第一帧，按 EXIF 转正，必要时将高位深转到 8 位，按颜色配置转 sRGB，保留透明通道。短边超过 4096 像素时等比缩小，长边再限制到 16383 像素。使用 Lanczos 缩小，不放大小图。有损 WebP 采用质量 90、压缩方法 6，带透明通道时开 <code>exact</code>，不写入 EXIF、ICC 或 XMP。</p>
+<p>多帧图只输出首帧并标记复核。严格解码失败的原件保留，查看 <code>failures.csv</code>，修复或重新下载后换新目录重跑。历史包中的 <code>decode_truncated=true</code> 要保留，截断图不进入训练集。不要把失败或待复核的记录算作已通过筛选。</p>
+<h3>处理完交哪些文件？</h3>
+<pre><code class="language-text">delivery-r1/
+├─ receipt.json          版本、数量、校验值
+├─ mapping.csv           原路径、来源、成品编号、处理状态
+├─ review.csv            待复核原件及原因
+├─ failures.csv          失败记录，成功包只有表头
+└─ store/
+   ├─ store.json
+   ├─ inventory.parquet
+   ├─ blocklist.parquet
+   ├─ images/shard-000000.tar
+   ├─ index/shard-000000.parquet
+   ├─ sources/part-000000.parquet
+   └─ posts/part-000000.parquet
+</code></pre>
+<p><code>posts/</code> 有可识别的帖子时才生成。来源表用成品编号关联，可以比图片多行。人工备注保存在 <code>mapping.csv</code>。另附交接说明和已有补充资料，放在交付包旁边。空的 <code>blocklist.parquet</code> 只表示新建交付包没有自带撤下记录，接收方仍需检查已有撤下记录和使用范围。</p>
+<p>对接程序按 <code>image-store-v1</code> 读取。标准包使用未压缩的 POSIX ustar，每包最多 10,000 张、3,000,000,000 字节。同号 <code>index</code> 与 <code>images</code> 按顺序一一对应，<code>member_idx</code> 从 0 起，<code>offset</code> 指向图像内容首字节。<code>sources</code> 按 <code>img_sha256</code> 关联，<code>page_count</code> 存在帖子表。原生 Parquet 中 SHA-256 和 MD5 分别用 32、16 字节二进制，CSV 使用小写十六进制文本。</p>
+<h2 id="step7"><span>07</span>发出之前，我怎么检查？</h2>
+<ol>
+<li><strong>对文件。</strong> 原件能按清单路径找到，图包与索引齐全，传输后没有被聊天软件压图。人工小批量可以把整批原件和清单一起压成 ZIP。标准分片保留原来的 TAR 结构。</li>
+<li><strong>对出处。</strong> 随手挑一张多页图、一张有两个来源的图回查。已知的链接、作品号和原索引都在，找不到出处的已说明。</li>
+<li><strong>对数量。</strong> 分别报原件数、唯一图片数和来源行数。工具包用 <code>verify</code> 复验。没有 <code>receipt.json</code> 的工具输出尚未完成，别把半成品发出去。</li>
+<li><strong>对例外。</strong> 附上缺页、失败和复核情况，保护好原件。补交请用新批次名并注明关联的旧批次，不覆盖上一批。</li>
+<li><strong>对范围。</strong> 只提交允许交付的材料，写清训练、检索或展示限制。清除账号信息、访问密钥、私人路径和带签名的下载地址。未经确认的图单独列明。</li>
+</ol>
+<p>接收方按批次回传清点结果，区分新增图片、已有图新增来源、已登记来源、待核对及退回项。退回时附原路径或清单行号和原因，方便只补有问题的部分。</p>
+</main></div>
+<script>
+const headings = Array.from(document.querySelectorAll('h2'));
+const nav = Array.from(document.querySelectorAll('nav a'));
+function highlight() {
+  let current = headings.findLastIndex(h=>h.getBoundingClientRect().top < innerHeight*.35);
+  if (scrollY+innerHeight >= document.body.scrollHeight-2) current = headings.length-1;
+  nav.forEach((a,i)=>a.classList.toggle('current',i===Math.max(0,current)));
+}
+addEventListener('scroll',highlight,{passive:true});highlight();
+const folder=document.querySelector('#folder'), save=document.querySelector('#save'), feedback=document.querySelector('#feedback');
+document.querySelector('#select').onclick=()=>{folder.value='';folder.click()};
+folder.onchange=()=>{
+  if(save.hasAttribute('href')) URL.revokeObjectURL(save.href);
+  save.removeAttribute('href'); save.hidden=true;
+  const paths=Array.from(folder.files,f=>f.webkitRelativePath);
+  const invalid=paths.find(p=>!p.startsWith('images/') || !/\.(png|jpe?g|webp|avif|gif|bmp|tiff?)$/i.test(p) || /[\t\r\n\\:]/.test(p));
+  if (!paths.length || invalid || invalid==='') {
+    feedback.textContent='请选名为 images 的目录，里面只放图片和子目录。'+(invalid?'请检查 '+invalid:'');return;
+  }
+  const lines=paths.sort().map(p=>'"'+p.replaceAll('"','""')+'",manual,,,,,,');
+  const csv='\uFEFFpath,origin,post_id,seq,page_count,uri,orig_md5,note\r\n'+lines.join('\r\n')+'\r\n';
+  save.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  feedback.textContent='已列出 '+paths.length+' 个文件。请把清单放在 images 旁边，补全已知来源。此处不算哈希，也没有检查文件能否解码。';
+  save.hidden=false;
+};
+</script></body></html>
