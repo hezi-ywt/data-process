@@ -2,11 +2,11 @@
 
 **先看 [图片数据交付规范](HANDOFF.md)**。版本 `v1.0.0`。人工整理、已有索引、补来源、批量转码四种交法共用一套来源字段。
 
-[下载 v1.0.0 完整包](https://github.com/hezi-ywt/data-process/archive/refs/tags/v1.0.0.zip)　·　[查看对应版本源码](https://github.com/hezi-ywt/data-process/tree/v1.0.0)　·　[查看最新交付规范](https://github.com/hezi-ywt/data-process/blob/main/HANDOFF.md)
+[下载离线规范和清单生成器](https://github.com/hezi-ywt/data-process/releases/download/v1.0.0/HANDOFF.html)　·　[下载 v1.0.0 完整包](https://github.com/hezi-ywt/data-process/releases/download/v1.0.0/data-process-v1.0.0.zip)　·　[版本说明与校验值](https://github.com/hezi-ywt/data-process/releases/tag/v1.0.0)
 
 ## 人工整理
 
-下载整个工具包，解压后用浏览器打开 [HANDOFF.html](HANDOFF.html)。也可以单独发送这份网页，内含三份空白模板、两份填写示例和离线清单生成器。选择 `images` 目录后，页面会读取相对路径并生成可下载的 CSV，无需上传图片。
+只需下载上面的 `HANDOFF.html`，用浏览器打开即可。网页内含三份空白模板、两份填写示例和离线清单生成器。选择 `images` 目录后，页面会读取相对路径并生成可下载的 CSV，无需上传图片。
 
 | 要做的事 | 文件 |
 | --- | --- |
